@@ -1,0 +1,12 @@
+.venv/
+data/
+outputs/
+logs/
+__pycache__/
+*.pyc
+*.pyo
+*.pkl
+*.jsonl
+*.csv
+.env
+.git/
