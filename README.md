@@ -197,7 +197,7 @@ The scorer uses the [DeBERTa V3 zero-shot classifier](https://huggingface.co/Mor
 with a pinned checkpoint. The first run downloads the model (roughly 370 MB).
 Inference runs on CUDA if available, otherwise CPU.
 
-**Article cap:** The full dataset has 766,694 articles across 12,123 trials. The distribution is bimodal: 46% of trials (5,534) have no PubMed articles at all, while most of the remainder hit the 200-article fetch cap (median 160, p90 = 200). Scoring all articles takes ~12 hours on a T4 GPU. Use `--max-articles-per-trial` to cap how many articles are scored per trial; 20 reduces this to ~1.8 hours with negligible loss of sentiment signal:
+**Article cap:** The full dataset has 766,694 articles across 12,123 trials. The distribution is bimodal: 46% of trials (5,534) have no PubMed articles at all, while most of the remainder hit the 200-article fetch cap (median 160, p90 = 200). Scoring all articles takes ~12 hours on a T4 GPU. Use `--max-articles-per-trial` to cap how many articles are scored per trial; 20 reduces this to ~1.8 hours with negligible loss of sentiment signal. Articles are taken in the order they appear in `pubmed_abstracts.jsonl`, which reflects PubMed's relevance ranking at fetch time:
 
 ```bash
 python3 score_sentiment.py --max-articles-per-trial 20
