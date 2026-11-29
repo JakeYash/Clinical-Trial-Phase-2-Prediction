@@ -21,7 +21,7 @@ from sklearn.metrics import (
     accuracy_score, confusion_matrix, f1_score, precision_score,
     recall_score, roc_auc_score,
 )
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_INPUT_DIR = ROOT_DIR / "data" / "processed" / "model_ready"
 DEFAULT_OUTPUT = ROOT_DIR / "outputs" / "random_forest_sentiment_comparison.json"
 # Best params per variant, locked in after tuning on 100 trials with sentiment (ROC-AUC optimised).

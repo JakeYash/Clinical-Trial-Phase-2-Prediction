@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
-from random_forest import SENTIMENT_COLUMNS, MODEL_PARAMS, evaluate, load_data, run
+from models.random_forest import SENTIMENT_COLUMNS, MODEL_PARAMS, evaluate, load_data, run
 
 
 class RandomForestTests(unittest.TestCase):
@@ -40,10 +40,10 @@ class RandomForestTests(unittest.TestCase):
     def test_comparison_saved_and_reproducible(self):
         output = self.root / "out" / "comparison.json"
         fast_params = {k: {**v, "n_estimators": 10} for k, v in MODEL_PARAMS.items()}
-        with patch("random_forest.MODEL_PARAMS", fast_params):
+        with patch("models.random_forest.MODEL_PARAMS", fast_params):
             report = run(self.root, output)
         self.assertEqual(report, json.loads(output.read_text()))
-        with patch("random_forest.MODEL_PARAMS", fast_params):
+        with patch("models.random_forest.MODEL_PARAMS", fast_params):
             self.assertEqual(report, run(self.root, output))
         self.assertEqual(report["sentiment_columns_removed"], SENTIMENT_COLUMNS)
         self.assertEqual(report["train_rows"], 6)

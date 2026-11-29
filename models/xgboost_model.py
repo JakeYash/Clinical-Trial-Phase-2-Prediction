@@ -22,7 +22,7 @@ from sklearn.metrics import (
 )
 from xgboost import XGBClassifier
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_INPUT_DIR = ROOT_DIR / "data" / "processed" / "model_ready"
 DEFAULT_OUTPUT = ROOT_DIR / "outputs" / "xgboost_sentiment_comparison.json"
 
