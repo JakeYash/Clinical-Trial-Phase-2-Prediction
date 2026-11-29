@@ -38,7 +38,8 @@ Sentiment has negligible impact across all three models. Random Forest sees a ma
 - **XGBoost** is the best-performing model across both variants, reaching ROC-AUC 0.845.
 - 54% of trials (6,589) had at least one scorable PubMed article; the remaining 46%
   contribute zero-count sentiment features, which the models handle as a distinct value.
-- Article counts are capped at 20 per trial. The full collected corpus is 766,694
-  articles; scoring all of it would require significantly more compute time.
+- Article counts are capped at 20 per trial, covering the most relevant pre-trial
+  discussion. The full collected corpus is 766,694 articles; scoring all of it would
+  require significantly more compute time.
 - Success (label = 1) is the positive class. Confusion matrices use rows for actual
   labels, columns for predictions, ordered `[failure, success]`.
