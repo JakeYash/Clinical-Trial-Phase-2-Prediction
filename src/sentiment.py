@@ -27,12 +27,15 @@ class PubMedSentimentModel:
         ).eval().to(self.device)
         self.entailment_id = self.model.config.label2id["entailment"]
         self.batch_size = batch_size or 16
+        self.cls_id = self.tokenizer.cls_token_id
+        self.sep_id = self.tokenizer.sep_token_id
         self.hypotheses = [
             self.tokenizer.encode(text, add_special_tokens=False) for text in HYPOTHESES
         ]
+        # 3 special tokens per pair: [CLS] text [SEP] hypothesis [SEP]
         self.chunk_size = (
             min(512, self.tokenizer.model_max_length, self.model.config.max_position_embeddings)
-            - self.tokenizer.num_special_tokens_to_add(pair=True)
+            - 3
             - max(map(len, self.hypotheses))
         )
 
@@ -46,9 +49,7 @@ class PubMedSentimentModel:
                 chunk = tokens[start:start + self.chunk_size]
                 chunks.append((article_index, len(chunk)))
                 for hypothesis in self.hypotheses:
-                    pairs.append({"input_ids": self.tokenizer.build_inputs_with_special_tokens(
-                        chunk, hypothesis
-                    )})
+                    pairs.append({"input_ids": [self.cls_id] + chunk + [self.sep_id] + hypothesis + [self.sep_id]})
 
         logits = []
         with self.torch.inference_mode():
