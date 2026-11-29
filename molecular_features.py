@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import ast
 import numpy as np
 import pandas as pd
 from rdkit import Chem
@@ -32,13 +33,34 @@ FINGERPRINT_BITS = 2048
 _MORGAN_GEN = GetMorganGenerator(radius=FINGERPRINT_RADIUS, fpSize=FINGERPRINT_BITS)
 
 
+def _extract_first_smiles(smiles: str) -> str | None:
+    """Extract the first SMILES string from various storage formats.
+
+    The smiless column stores values as Python list strings, e.g.
+    "['CC1=...', 'CC2=...']". Parse those with ast.literal_eval, then
+    also handle plain strings and pipe-separated values as fallbacks.
+    """
+    value = smiles.strip()
+    if value.startswith("["):
+        try:
+            parsed = ast.literal_eval(value)
+            if isinstance(parsed, (list, tuple)) and parsed:
+                return str(parsed[0]).strip()
+        except (ValueError, SyntaxError):
+            pass
+        return None
+    # Plain string or pipe-separated — take the first segment.
+    return value.split("|")[0].strip() or None
+
+
 def smiles_to_fingerprint(smiles: str | None) -> np.ndarray:
     """Return a 2048-bit Morgan fingerprint, or zeros on failure."""
     zero = np.zeros(FINGERPRINT_BITS, dtype=np.uint8)
     if not smiles or not isinstance(smiles, str) or smiles.strip().lower() in {"nan", "none", ""}:
         return zero
-    # Some trials store multiple SMILES separated by '|'; use the first.
-    first = smiles.split("|")[0].strip()
+    first = _extract_first_smiles(smiles)
+    if not first:
+        return zero
     mol = Chem.MolFromSmiles(first)
     if mol is None:
         return zero
