@@ -22,9 +22,10 @@ FEATURE_COLUMNS = (
 )
 
 
-def iter_articles(path, trial_ids):
+def iter_articles(path, trial_ids, max_per_trial=None):
     """Yield a single row per trial and PMID from the retained Entrez records."""
     seen = set()
+    trial_counts: dict = {}
     with path.open(encoding="utf-8") as source:
         for line_number, line in enumerate(source, start=1):
             if not line.strip():
@@ -33,6 +34,8 @@ def iter_articles(path, trial_ids):
             nct_id = record["nct_id"]
             if nct_id not in trial_ids:
                 raise ValueError(f"{path}:{line_number}: {nct_id} is absent from the trial CSV")
+            if max_per_trial and trial_counts.get(nct_id, 0) >= max_per_trial:
+                continue
             fields = [(record.get(field) or "").strip() for field in ("title", "abstract")]
             article = "\n\n".join(filter(None, fields))
             if not article:
@@ -42,10 +45,11 @@ def iter_articles(path, trial_ids):
             article_key = (nct_id, pmid or text_key)
             if article_key not in seen:
                 seen.add(article_key)
+                trial_counts[nct_id] = trial_counts.get(nct_id, 0) + 1
                 yield nct_id, pmid, text_key, article
 
 
-def score_pubmed(articles_path, trials_path, output_dir, load_model, batch_size=32):
+def score_pubmed(articles_path, trials_path, output_dir, load_model, batch_size=32, max_per_trial=None):
     with trials_path.open(encoding="utf-8", newline="") as source:
         trials = csv.DictReader(source)
         if "nct_id" not in (trials.fieldnames or []):
@@ -53,7 +57,7 @@ def score_pubmed(articles_path, trials_path, output_dir, load_model, batch_size=
         trial_ids = dict.fromkeys(trial["nct_id"] for trial in trials)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    articles = iter_articles(articles_path, trial_ids)
+    articles = iter_articles(articles_path, trial_ids, max_per_trial=max_per_trial)
     model = None
     cached_scores = {}
     trial_totals = {}
@@ -109,10 +113,13 @@ def main():
     parser.add_argument("--model-path", type=Path, help="Local copy of the pinned model")
     parser.add_argument("--batch-size", type=int, default=None,
                         help="Articles per model batch (default: 64 on GPU, 16 on CPU)")
+    parser.add_argument("--max-articles-per-trial", type=int, default=None,
+                        help="Cap articles scored per trial (default: unlimited)")
     args = parser.parse_args()
     score_pubmed(args.articles, args.trials, args.output_dir,
                  lambda: PubMedSentimentModel(args.model_path, args.batch_size),
-                 batch_size=args.batch_size or 32)
+                 batch_size=args.batch_size or 32,
+                 max_per_trial=args.max_articles_per_trial)
 
 
 if __name__ == "__main__":
