@@ -3,7 +3,8 @@
 Evaluated on 12,123 trials (9,672 train / 2,451 test) using TrialBench's original
 train/test split. Features include trial design fields and 2,048-bit Morgan molecular
 fingerprints. The sentiment comparison uses scores produced by the DeBERTa V3 zero-shot
-classifier run against all 766,694 PubMed abstracts collected for these trials.
+classifier run on a capped subset of PubMed abstracts (up to 20 articles per trial,
+~58,000 articles total across 6,589 trials that had any PubMed coverage).
 
 ## Without sentiment
 
@@ -38,8 +39,8 @@ fingerprints and trial design features carry most of the predictive weight.
 - **XGBoost** is the best-performing model across both variants, reaching ROC-AUC 0.845.
 - 54% of trials (6,589) had at least one scorable PubMed article; the remaining 46%
   contribute zero-count sentiment features, which the models handle as a distinct value.
-- Article counts are capped at 20 per trial (`PUBMED_RETMAX_PER_DRUG = 200` fetch cap;
-  `--max-articles-per-trial 20` scoring cap), covering the most relevant pre-trial
-  discussion without scoring the full uncapped corpus.
+- Article counts are capped at 20 per trial, covering the most relevant pre-trial
+  discussion. The full collected corpus is 766,694 articles; scoring all of it would
+  require significantly more compute time.
 - Success (label = 1) is the positive class. Confusion matrices use rows for actual
   labels, columns for predictions, ordered `[failure, success]`.
