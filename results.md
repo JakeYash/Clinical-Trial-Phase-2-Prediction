@@ -18,20 +18,20 @@ classifier run on a capped subset of PubMed abstracts (up to 20 articles per tri
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---|---|---|---|---|
-| Logistic Regression | 0.668 | 0.569 | 0.445 | 0.500 | 0.691 |
-| Random Forest | 0.691 | 0.707 | 0.288 | 0.410 | 0.798 |
-| **XGBoost** | **0.749** | **0.649** | **0.711** | **0.679** | **0.842** |
+| Logistic Regression | 0.669 | 0.571 | 0.444 | 0.500 | 0.693 |
+| Random Forest | 0.697 | 0.717 | 0.306 | 0.429 | 0.790 |
+| **XGBoost** | **0.752** | **0.652** | **0.716** | **0.683** | **0.841** |
 
 ## Sentiment impact
 
 | Model | Without sentiment | With sentiment | Δ ROC-AUC |
 |---|---|---|---|
-| Logistic Regression | 0.698 | 0.691 | −0.007 |
-| Random Forest | 0.787 | 0.798 | **+0.011** |
-| XGBoost | 0.845 | 0.842 | −0.003 |
+| Logistic Regression | 0.698 | 0.693 | −0.005 |
+| Random Forest | 0.787 | 0.790 | **+0.003** |
+| XGBoost | 0.845 | 0.841 | −0.004 |
 
-Sentiment adds a small positive signal for Random Forest (+1.1pp ROC-AUC) but has
-negligible effect on XGBoost and slightly hurts logistic regression. The molecular
+Sentiment has negligible impact across all three models. Random Forest sees a marginal
++0.3pp gain; XGBoost and logistic regression are essentially unchanged. The molecular
 fingerprints and trial design features carry most of the predictive weight.
 
 ## Notes
