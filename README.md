@@ -1,8 +1,10 @@
-# Phase 2 Trial Success — Data Collection Pipeline
+# Phase 2 Trial Success — Prediction Pipeline
 
 Collects a public, pre-labeled phase 2 clinical trial dataset (12,494 trials,
-from TrialBench) and enriches it with pre-trial PubMed discussion of each
-drug. Run sentiment scoring after collecting the data.
+from TrialBench), enriches it with pre-trial PubMed discussion of each drug,
+and trains three classifiers to predict trial success. The core research
+question is whether pre-trial scientific sentiment adds predictive signal beyond
+trial design features alone.
 
 ## Setup
 
@@ -77,9 +79,28 @@ Raw abstract text for sentiment scoring lives in
 `data/raw/pubmed_abstracts.jsonl` (`{nct_id, pmid, title, abstract, journal,
 pub_year}`), keyed back to `trials_dataset.csv` by `nct_id`.
 
+## Compute molecular fingerprints
+
+Before feature engineering, convert the `smiless` column to 2048-bit Morgan
+fingerprints (radius 2) using RDKit:
+
+```bash
+python3 molecular_features.py
+```
+
+This writes `data/processed/molecular_features.csv` — one row per trial with
+columns `nct_id` and `fp_0` through `fp_2047`. Trials with missing or
+unparseable SMILES (biologics, placebos, complex mixtures) get a zero vector.
+On the full dataset, roughly 58% of trials have parseable SMILES; the rest
+contribute zero vectors, which the models can distinguish from a real structure.
+
+The file is joined in automatically by `feature_engineering.py`. Run
+`molecular_features.py` once; rerun only if the trial dataset changes.
+
 ## Feature engineering
 
-After generating `trials_dataset.csv`, create model-ready matrices with:
+After computing fingerprints and optionally scoring sentiment, create
+model-ready matrices with:
 
 ```bash
 python3 feature_engineering.py
@@ -99,11 +120,14 @@ rows. It:
   since they cannot help a model; this uses training rows only, and the dropped
   columns are listed under `constant_or_empty_columns_removed` in the summary
   JSON; this can remove some sentiment columns on very small samples;
-- fills missing categories and one-hot encodes categorical columns; and
+- fills missing categories and one-hot encodes categorical columns;
 - joins `data/processed/pubmed_sentiment_features.csv` (from
   `score_sentiment.py`) onto the trials by `nct_id` when that file exists, so the
   `pubmed_sentiment_*` columns are included. Use `--sentiment PATH` to point at
-  a different file.
+  a different file; and
+- joins `data/processed/molecular_features.csv` (from `molecular_features.py`)
+  onto the trials by `nct_id` when that file exists, adding the 2048 `fp_*`
+  columns. Use `--fingerprints PATH` to point at a different file.
 
 The scorer produces 8 sentiment feature columns: article count, mean polarity
 (`mean_score`), mean negative/neutral/positive scores, and counts by top label.
@@ -157,102 +181,100 @@ The scorer writes two files to `data/processed/`:
   have zero counts and blank means. Use `pubmed_collection_status` from the
   trial table to distinguish uncollected trials from collected trials.
 
-## Baseline Logistic Regression Model
+## Models
 
-The baseline model predicts Phase 2 clinical trial success or failure
-using logistic regression. Two versions of the model are evaluated:
+All three models read the same `data/processed/model_ready/` matrices and
+evaluate two variants each: all features (including `pubmed_sentiment_*`) and
+the same features with sentiment columns removed. No preprocessing is refitted
+at model time. Each model saves its trained weights as a `.pkl` file and writes
+a feature importance plot (or coefficient plot for LR) to `outputs/`.
 
-- Logistic regression without PubMed sentiment features.
-- Logistic regression with PubMed sentiment features.
-
-### Run
-
-After generating the model-ready feature matrices, run:
+### Logistic Regression (baseline)
 
 ```bash
 python3 baseline_model.py
 ```
 
-The script reads the following files from
-`data/processed/model_ready/`:
+Regularization strength `C` was locked in after a tuning run on a 100-trial
+sample (ROC-AUC optimised): C=1 without sentiment, C=100 with sentiment. If
+sentiment features are unavailable, only the without-sentiment variant runs.
 
-- `X_train.csv`
-- `X_test.csv`
-- `y_train.csv`
-- `y_test.csv`
+Output: `outputs/baseline_model/baseline_model_results.csv`
 
-Both models preserve TrialBench's original train/test split and use
-the same logistic regression settings and clinical trial observations.
-The model without sentiment excludes columns beginning with
-`pubmed_sentiment_`.
-
-If sentiment features are unavailable, the script evaluates only the
-model without sentiment and displays a message explaining that the
-second model was skipped.
-
-### Evaluation Metrics
-
-The models are evaluated using:
-
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- ROC-AUC
-- Classification report
-- Confusion matrix
-
-Precision, recall, and F1-score in the comparison table use clinical
-trial success (label 1) as the positive class.
-
-### Output
-
-Model performance results are saved to:
-
-`outputs/baseline_model/baseline_model_results.csv`
-
-This file can be used for model comparisons and performance
-visualizations.
-
-Results generated from small test samples should be treated as
-preliminary. A larger dataset is needed to reliably evaluate
-predictive performance and the contribution of sentiment features.
-
-
-## Random Forest comparison
-
-After feature engineering, run:
+### Random Forest
 
 ```bash
 python3 random_forest.py
 ```
 
-This trains two Random Forest classifiers using the existing model-ready
-train/test split: all available features, and the same features with
-`pubmed_sentiment_*` columns removed. No preprocessing is refitted.
-Other PubMed features, such as mention counts, remain in both models.
-Hyperparameters were locked in after a tuning run (ROC-AUC optimised):
-100 trees / max depth 10 without sentiment; 200 trees / max depth 10 with
-sentiment. Use `--input-dir PATH` or `--output PATH` to override the defaults.
+Hyperparameters locked in after tuning (ROC-AUC optimised): 100 trees / max
+depth 10 without sentiment; 200 trees / max depth 10 with sentiment.
 
-The report at `outputs/random_forest_sentiment_comparison.json` contains
-accuracy, precision, recall, F1, ROC-AUC, confusion matrices, predictions,
-success probabilities, feature lists, and hyperparameters. Confusion matrices
-use rows for actual labels and columns for predictions, ordered `[0, 1]`.
-Success (1) is the positive class; undefined precision/recall/F1 are set to 0.
-ROC-AUC is JSON `null` with an explanation when the test set has one class.
-Missing sentiment columns are reported and available columns are removed; if
-none are present, both models use identical inputs. The generated report is
-ignored by Git under the existing output rule.
+Output: `outputs/random_forest_sentiment_comparison.json`
 
-Small sample results are only a smoke test and cannot establish whether
-sentiment improves generalization. The comparison measures the incremental
-contribution of sentiment alongside the other retained features.
+### XGBoost
+
+```bash
+python3 xgboost_model.py
+```
+
+Hyperparameters: 100 estimators / max depth 6 / learning rate 0.1 / subsample
+0.8 without sentiment; 200 estimators with the same other settings with
+sentiment. Uses gradient-boosted trees, which typically outperform random
+forests on tabular data.
+
+Output: `outputs/xgboost_sentiment_comparison.json`
+
+### Evaluation metrics
+
+All models report accuracy, precision, recall, F1, and ROC-AUC. Success (label
+1) is the positive class. Confusion matrices use rows for actual labels and
+columns for predictions, ordered `[0, 1]`.
+
+## Results (full dataset, without sentiment)
+
+Evaluated on 12,123 trials (9,672 train / 2,451 test) using TrialBench's
+original train/test split. Features include trial design fields and 2,048-bit
+Morgan molecular fingerprints. Sentiment features are not included in these
+results because full scoring is still in progress; the with/without sentiment
+comparison will be meaningful once scoring completes.
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| Logistic Regression | 0.670 | 0.573 | 0.446 | 0.502 | 0.698 |
+| Random Forest | 0.687 | 0.687 | 0.292 | 0.410 | 0.787 |
+| **XGBoost** | **0.755** | **0.654** | **0.726** | **0.688** | **0.845** |
+
+XGBoost substantially outperforms the other models on both ROC-AUC and F1.
+The sentiment comparison will be added once `score_sentiment.py` finishes
+running on the full 766,694-abstract corpus.
 
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests
+```
+
+## Full pipeline (quick reference)
+
+```bash
+# 1. Collect data
+python3 pipeline.py
+
+# 2. Score sentiment (optional — GPU recommended; ~766k abstracts on full dataset)
+pip install -r requirements-sentiment.txt
+python3 score_sentiment.py
+
+# 3. Compute molecular fingerprints
+python3 molecular_features.py
+
+# 4. Build feature matrices
+python3 feature_engineering.py
+
+# 5. Train and evaluate all models
+python3 baseline_model.py
+python3 random_forest.py
+python3 xgboost_model.py
 ```
 
 ## Possible Issues / Future Additions
