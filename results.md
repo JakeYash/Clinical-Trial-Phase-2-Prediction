@@ -31,8 +31,7 @@ classifier run on a capped subset of PubMed abstracts (up to 20 articles per tri
 | XGBoost | 0.845 | 0.841 | −0.004 |
 
 Sentiment has negligible impact across all three models. Random Forest sees a marginal
-+0.3pp gain; XGBoost and logistic regression are essentially unchanged. The molecular
-fingerprints and trial design features carry most of the predictive weight.
++0.3pp gain; XGBoost and logistic regression are essentially unchanged.
 
 ## Notes
 
