@@ -299,6 +299,3 @@ python3 xgboost_model.py
    manually added to `DRUG_MANUFACTURERS` in `config.py`.
 3. **Maybe add other forms of public sentiment**
    We could try looking at more informal sources like reddit maybe?
-
-## Next Steps
-1. **Start thinking about how we are going to analyze this data for the impact of the outside source articles**
