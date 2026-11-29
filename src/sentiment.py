@@ -26,8 +26,7 @@ class PubMedSentimentModel:
             source, use_safetensors=True, **kwargs
         ).eval().to(self.device)
         self.entailment_id = self.model.config.label2id["entailment"]
-        self.batch_size = batch_size or (256 if self.device.type == "cuda" else 16)
-        self.use_fp16 = self.device.type == "cuda"
+        self.batch_size = batch_size or (64 if self.device.type == "cuda" else 16)
         self.cls_id = self.tokenizer.cls_token_id
         self.sep_id = self.tokenizer.sep_token_id
         self.hypotheses = [
@@ -53,9 +52,7 @@ class PubMedSentimentModel:
                     pairs.append({"input_ids": [self.cls_id] + chunk + [self.sep_id] + hypothesis + [self.sep_id]})
 
         logits = []
-        with self.torch.inference_mode(), self.torch.autocast(
-            device_type=self.device.type, dtype=self.torch.float16, enabled=self.use_fp16
-        ):
+        with self.torch.inference_mode():
             for start in range(0, len(pairs), self.batch_size):
                 inputs = self.tokenizer.pad(
                     pairs[start:start + self.batch_size], return_tensors="pt"
