@@ -273,23 +273,9 @@ All models report accuracy, precision, recall, F1, and ROC-AUC. Success (label
 1) is the positive class. Confusion matrices use rows for actual labels and
 columns for predictions, ordered `[0, 1]`.
 
-## Results (full dataset, without sentiment)
+## Results
 
-Evaluated on 12,123 trials (9,672 train / 2,451 test) using TrialBench's
-original train/test split. Features include trial design fields and 2,048-bit
-Morgan molecular fingerprints. Sentiment features are not included in these
-results because full scoring is still in progress; the with/without sentiment
-comparison will be meaningful once scoring completes.
-
-| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
-|---|---|---|---|---|---|
-| Logistic Regression | 0.670 | 0.573 | 0.446 | 0.502 | 0.698 |
-| Random Forest | 0.687 | 0.687 | 0.292 | 0.410 | 0.787 |
-| **XGBoost** | **0.755** | **0.654** | **0.726** | **0.688** | **0.845** |
-
-XGBoost substantially outperforms the other models on both ROC-AUC and F1.
-The sentiment comparison will be added once `score_sentiment.py` finishes
-running on the full 766,694-abstract corpus.
+See [results.md](results.md) for the full with/without sentiment comparison across all three models.
 
 ## Tests
 
