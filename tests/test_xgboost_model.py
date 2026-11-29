@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from xgboost import XGBClassifier
 
-from xgboost_model import SENTIMENT_COLUMNS, MODEL_PARAMS, evaluate, load_data, run
+from models.xgboost_model import SENTIMENT_COLUMNS, MODEL_PARAMS, evaluate, load_data, run
 
 
 class XGBoostModelTests(unittest.TestCase):
@@ -37,10 +37,10 @@ class XGBoostModelTests(unittest.TestCase):
     def test_comparison_saved_and_reproducible(self):
         output = self.root / "out" / "comparison.json"
         fast_params = {k: {**v, "n_estimators": 10} for k, v in MODEL_PARAMS.items()}
-        with patch("xgboost_model.MODEL_PARAMS", fast_params):
+        with patch("models.xgboost_model.MODEL_PARAMS", fast_params):
             report = run(self.root, output)
         self.assertEqual(report, json.loads(output.read_text()))
-        with patch("xgboost_model.MODEL_PARAMS", fast_params):
+        with patch("models.xgboost_model.MODEL_PARAMS", fast_params):
             self.assertEqual(report, run(self.root, output))
         self.assertEqual(report["sentiment_columns_removed"], SENTIMENT_COLUMNS)
         self.assertEqual(report["train_rows"], 6)

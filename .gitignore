@@ -19,3 +19,4 @@ outputs/*
 
 # OS cruft
 .DS_Store
+logs/

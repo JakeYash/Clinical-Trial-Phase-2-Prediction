@@ -39,4 +39,4 @@ COPY . .
 VOLUME ["/app/data", "/root/.cache/huggingface"]
 
 # ── default command ───────────────────────────────────────────────────────────
-CMD ["python3", "-c", "print('Phase 2 trial prediction environment ready. Run pipeline.py, score_sentiment.py, feature_engineering.py, baseline_model.py, random_forest.py, or xgboost_model.py.')"]
+CMD ["python3", "-c", "print('Phase 2 trial prediction environment ready. Run pipeline.py, score_sentiment.py, molecular_features.py, feature_engineering.py, models/baseline_model.py, models/random_forest.py, or models/xgboost_model.py.')"]
