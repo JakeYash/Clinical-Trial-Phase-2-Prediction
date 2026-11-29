@@ -32,6 +32,7 @@ ROOT_DIR = Path(__file__).resolve().parent
 DEFAULT_INPUT = ROOT_DIR / "data" / "processed" / "trials_dataset.csv"
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "data" / "processed" / "model_ready"
 DEFAULT_SENTIMENT = ROOT_DIR / "data" / "processed" / "pubmed_sentiment_features.csv"
+DEFAULT_FINGERPRINTS = ROOT_DIR / "data" / "processed" / "molecular_features.csv"
 
 TARGET_COLUMN = "label"
 SPLIT_COLUMN = "top_split"
@@ -101,6 +102,12 @@ def _parse_args() -> argparse.Namespace:
         default=DEFAULT_SENTIMENT,
         help="Per-trial output of score_sentiment.py; skipped if absent.",
     )
+    parser.add_argument(
+        "--fingerprints",
+        type=Path,
+        default=DEFAULT_FINGERPRINTS,
+        help="Per-trial output of molecular_features.py; skipped if absent.",
+    )
     return parser.parse_args()
 
 
@@ -122,6 +129,21 @@ def merge_sentiment_features(df: pd.DataFrame, path: Path) -> pd.DataFrame:
         if column == "nct_id" or column not in df.columns
     ]
     return df.merge(sentiment[new_columns], on="nct_id", how="left")
+
+
+def merge_fingerprint_features(df: pd.DataFrame, path: Path) -> pd.DataFrame:
+    """Left-join ``molecular_features.py`` output onto the trial table by nct_id."""
+    fps = pd.read_csv(path, low_memory=False)
+    if "nct_id" not in fps.columns:
+        raise ValueError(f"{path}: missing nct_id column")
+    if fps["nct_id"].duplicated().any():
+        raise ValueError(f"{path}: nct_id must be unique (one row per trial)")
+    new_columns = [
+        column
+        for column in fps.columns
+        if column == "nct_id" or column not in df.columns
+    ]
+    return df.merge(fps[new_columns], on="nct_id", how="left")
 
 
 def add_relative_date_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -186,6 +208,10 @@ def _sentiment_columns(df: pd.DataFrame) -> list[str]:
         for column in df.select_dtypes(include=["number", "bool"]).columns
         if any(keyword in column.lower() for keyword in keywords)
     ]
+
+
+def _fingerprint_columns(df: pd.DataFrame) -> list[str]:
+    return [c for c in df.columns if c.startswith("fp_")]
 
 
 def select_predictors(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
@@ -283,6 +309,7 @@ def create_feature_matrices(
     ]
     predictors = predictors.drop(columns=constant_columns)
     sentiment_columns = _sentiment_columns(predictors)
+    fingerprint_columns = _fingerprint_columns(predictors)
 
     X_train_raw = predictors.loc[train_mask].reset_index(drop=True)
     X_test_raw = predictors.loc[test_mask].reset_index(drop=True)
@@ -332,6 +359,7 @@ def create_feature_matrices(
         "numeric_columns": numeric_columns,
         "categorical_columns": categorical_columns,
         "sentiment_columns_detected": sentiment_columns,
+        "fingerprint_columns_detected": len(fingerprint_columns),
         "constant_or_empty_columns_removed": constant_columns,
         "leakage_columns_excluded": sorted(
             LEAKAGE_COLUMNS.intersection(df.columns)
@@ -344,6 +372,7 @@ def run(
     input_path: Path,
     output_dir: Path,
     sentiment_path: Path | None = None,
+    fingerprints_path: Path | None = None,
 ) -> None:
     if not input_path.exists():
         raise FileNotFoundError(
@@ -358,6 +387,14 @@ def run(
         print(
             "No sentiment features file found; run score_sentiment.py to "
             "include PubMed sentiment."
+        )
+    if fingerprints_path is not None and fingerprints_path.exists():
+        df = merge_fingerprint_features(df, fingerprints_path)
+        print(f"Merged molecular fingerprints from {fingerprints_path}")
+    else:
+        print(
+            "No molecular fingerprints file found; run molecular_features.py to "
+            "include Morgan fingerprints."
         )
     X_train, X_test, y_train, y_test, summary, preprocessor = (
         create_feature_matrices(df)
@@ -379,9 +416,10 @@ def run(
     print(f"Training matrix: {X_train.shape}")
     print(f"Testing matrix:  {X_test.shape}")
     print(f"Sentiment columns detected: {summary['sentiment_columns_detected']}")
+    print(f"Fingerprint columns detected: {summary['fingerprint_columns_detected']}")
     print(f"Files saved in: {output_dir}")
 
 
 if __name__ == "__main__":
     arguments = _parse_args()
-    run(arguments.input, arguments.output_dir, arguments.sentiment)
+    run(arguments.input, arguments.output_dir, arguments.sentiment, arguments.fingerprints)

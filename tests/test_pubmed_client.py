@@ -28,8 +28,8 @@ class TestPubMedClient(unittest.TestCase):
     @patch("src.pubmed_client.resolve_mesh_term", return_value=None)
     @patch("src.pubmed_client.resolve_pubchem_name", return_value=None)
     @patch("src.pubmed_client.time.sleep")
-    @patch("src.pubmed_client._get")
-    def test_two_stage_search(self, mock_get, mock_sleep, mock_pubchem, mock_mesh):
+    @patch("src.pubmed_client._post")
+    def test_two_stage_search(self, mock_post, mock_sleep, mock_pubchem, mock_mesh):
         specific = Mock()
         specific.json.return_value = {
             "esearchresult": {"idlist": ["101", "102"]}
@@ -40,7 +40,7 @@ class TestPubMedClient(unittest.TestCase):
             "esearchresult": {"idlist": ["102", "103"]}
         }
 
-        mock_get.side_effect = [specific, general]
+        mock_post.side_effect = [specific, general]
 
         result = search_pmids(
             "Topotecan",
@@ -49,9 +49,9 @@ class TestPubMedClient(unittest.TestCase):
         )
 
         self.assertEqual(result, ["101", "102", "103"])
-        self.assertEqual(mock_get.call_count, 2)
+        self.assertEqual(mock_post.call_count, 2)
 
-        specific_query = mock_get.call_args_list[0].args[1]["term"]
+        specific_query = mock_post.call_args_list[0].args[1]["term"]
         self.assertIn("Topotecan", specific_query)
         self.assertIn("Ovarian Cancer", specific_query)
 
@@ -59,8 +59,8 @@ class TestPubMedClient(unittest.TestCase):
     @patch("src.pubmed_client.resolve_mesh_term", return_value=None)
     @patch("src.pubmed_client.resolve_pubchem_name", return_value=None)
     @patch("src.pubmed_client.time.sleep")
-    @patch("src.pubmed_client._get")
-    def test_fallback_to_drug_only(self, mock_get, mock_sleep, mock_pubchem, mock_mesh):
+    @patch("src.pubmed_client._post")
+    def test_fallback_to_drug_only(self, mock_post, mock_sleep, mock_pubchem, mock_mesh):
         specific = Mock()
         specific.json.return_value = {
             "esearchresult": {"idlist": []}
@@ -71,7 +71,7 @@ class TestPubMedClient(unittest.TestCase):
             "esearchresult": {"idlist": ["201", "202"]}
         }
 
-        mock_get.side_effect = [specific, general]
+        mock_post.side_effect = [specific, general]
 
         result = search_pmids(
             "Basmisanil",
@@ -80,7 +80,7 @@ class TestPubMedClient(unittest.TestCase):
         )
 
         self.assertEqual(result, ["201", "202"])
-        self.assertEqual(mock_get.call_count, 2)
+        self.assertEqual(mock_post.call_count, 2)
 
 
 
