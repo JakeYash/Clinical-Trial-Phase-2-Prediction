@@ -24,8 +24,8 @@ python3 pipeline.py                               # full ~12,500-trial run
 ```
 
 A full unscoped run does ~12,500 ClinicalTrials.gov lookups + ~12,500 PubMed
-round trips — roughly two hours. Use `--max-trials` for a first test, or
-`--condition` to scope to a therapeutic area.
+round trips. Use `--max-trials` for a first test, or `--condition` to scope to 
+a therapeutic area.
 
 ## Pipeline steps
 
