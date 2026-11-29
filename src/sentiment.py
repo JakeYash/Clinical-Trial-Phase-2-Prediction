@@ -18,7 +18,7 @@ class PubMedSentimentModel:
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         self.torch = torch
-        self.device = torch.device("cpu")
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         source = model_path or MODEL_ID
         kwargs = {} if model_path else {"revision": MODEL_REVISION}
         self.tokenizer = AutoTokenizer.from_pretrained(source, **kwargs)
@@ -26,7 +26,7 @@ class PubMedSentimentModel:
             source, use_safetensors=True, **kwargs
         ).eval().to(self.device)
         self.entailment_id = self.model.config.label2id["entailment"]
-        self.batch_size = batch_size or 16
+        self.batch_size = batch_size or (64 if self.device.type == "cuda" else 16)
         self.cls_id = self.tokenizer.cls_token_id
         self.sep_id = self.tokenizer.sep_token_id
         self.hypotheses = [
