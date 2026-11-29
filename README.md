@@ -15,6 +15,14 @@ pip install -r requirements.txt
 cp .env.example .env          # then edit .env with your email (and optional NCBI API key)
 ```
 
+**macOS only:** XGBoost requires the OpenMP runtime, which is not bundled on macOS:
+
+```bash
+brew install libomp
+```
+
+This is handled automatically in Docker (`libgomp1` is installed in the image).
+
 ## Run
 
 ```bash
