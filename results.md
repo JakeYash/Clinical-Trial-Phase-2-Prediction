@@ -36,6 +36,7 @@ Sentiment has negligible impact across all three models. Random Forest sees a ma
 ## Notes
 
 - **XGBoost** is the best-performing model across both variants, reaching ROC-AUC 0.845.
+- Hyperparameters were tuned on a 100-trial sample and locked in prior to the full run.
 - 54% of trials (6,589) had at least one scorable PubMed article; the remaining 46%
   contribute zero-count sentiment features, which the models handle as a distinct value.
 - Article counts are capped at 20 per trial, covering the most relevant pre-trial
